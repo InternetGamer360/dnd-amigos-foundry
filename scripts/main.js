@@ -19,6 +19,7 @@ import { configureSheetCheck } from './sheet-check.js';
 import './chat-search.js'; // search box above the chat (registers its own hooks)
 import { heroPointRuleAvailable, heroPointRuleLabel, toggleHeroPointRule } from './hero-points.js'; // house rule: a hero point raises the degree of success (also registers its own hooks)
 import { configureCharacterImport, openCharacterImport } from './character-import.js';
+import { openPartyJournal } from './party-journal.js'; // a dated, pre-laid-out page in the shared Party Journal
 import { MODULE_ID, esc as attr, tipHeaderButtons, addHeaderButton } from './util.js';
 
 
@@ -1015,6 +1016,7 @@ function openAmigosMenu() {
     { action: 'help', icon: 'fa-circle-question', labelKey: 'DNDAMIGOS.JournalDirectory.HelpButton', onClick: openHelpDialog, help: true },
     { action: 'session-sync', icon: 'fa-flag-checkered', labelKey: 'DNDAMIGOS.JournalDirectory.SessionSync', onClick: openSessionSync, gold: true },
     { action: 'post-event', icon: 'fa-paper-plane', labelKey: 'DNDAMIGOS.JournalDirectory.PostEvent', onClick: openPostEventDialog },
+    { action: 'party-journal', icon: 'fa-book-open', labelKey: 'DNDAMIGOS.JournalDirectory.PartyJournal', onClick: openPartyJournal },
     { action: 'manage-loot', icon: 'fa-sack-dollar', labelKey: 'DNDAMIGOS.JournalDirectory.ManageLoot', onClick: openStashWindow, gold: true },
     { action: 'lookup', icon: 'fa-users', labelKey: 'DNDAMIGOS.JournalDirectory.Lookup', onClick: openLoreDialog },
     { action: 'nethys', icon: 'fa-hat-wizard', labelKey: 'DNDAMIGOS.JournalDirectory.AskNethys', onClick: openNethysWindow },
@@ -1077,6 +1079,7 @@ function openHelpDialog() {
     ['DNDAMIGOS.Help.Check.Title', 'DNDAMIGOS.Help.Check.Body'],
     ['DNDAMIGOS.Help.HeroPoint.Title', 'DNDAMIGOS.Help.HeroPoint.Body'],
     ['DNDAMIGOS.Help.ChatSearch.Title', 'DNDAMIGOS.Help.ChatSearch.Body'],
+    ['DNDAMIGOS.Help.PartyJournal.Title', 'DNDAMIGOS.Help.PartyJournal.Body'],
     ['DNDAMIGOS.Help.PushLore.Title', 'DNDAMIGOS.Help.PushLore.Body'],
     ['DNDAMIGOS.Help.ImportInfo.Title', 'DNDAMIGOS.Help.ImportInfo.Body'],
     ['DNDAMIGOS.Help.Identity.Title', 'DNDAMIGOS.Help.Identity.Body'],

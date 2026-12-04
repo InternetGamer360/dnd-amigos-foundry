@@ -60,6 +60,11 @@ divider so it's easy to find without being mistaken for one of them.
 - **Search the chat** (box above the chat). Searches every message you can see, not just
   the ones on screen: words (all must appear), a player or character, a date range, rolls
   only. Matches are listed with the words highlighted; clear it and the chat is untouched.
+- **Party Journal** (menu entry "Party Journal: new session page"). Adds a page named for
+  today's date to the world's "Party Journal" and opens it, laid out the same every session
+  (where we are, what happened, people, decisions, clues, loot, next time, quotes) with the
+  date, GM, connected players and current scene filled in. For what is said at the table but
+  never typed into the chat. The GM's first click creates the journal if it doesn't exist.
 - **Hero points raise the degree of success** (house rule, Pathfinder 2e / Starfinder 2e).
   Reroll using Hero Point on a check card spends the point and raises the result one
   degree instead of rerolling; the dice stay the same. Needs a DC; a critical success

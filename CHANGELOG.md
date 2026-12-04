@@ -2,6 +2,9 @@
 
 All notable changes to the D&D Amigos Connector. Newest first.
 
+## 1.15.0 — 2026-12-03
+- **Party Journal session pages.** A new D&D Amigos menu entry, "Party Journal: new session page", adds a page named for today's date (such as Dec 3 2026) to the world's "Party Journal" and opens it. Every page has the same headings, for what is said at the table and never typed into the chat: where we are (location, environment, party positions, active effects), what happened, people and creatures, decisions and promises, clues and open questions, loot and costs, next time, and quotes. The date, GM, connected players (by character name) and the scene on screen are filled in. If today's page already exists it opens instead of making a second one. Any player with edit access can use it; the GM's first click creates the journal if there isn't one (everyone Owner), and a player is told to ask the GM.
+
 ## 1.14.0 — 2026-11-05
 - **Search the chat.** A search box above the chat (sidebar and pop-out). It looks through every message in the world that you can see, not only the ones drawn on screen: type words (all must appear, in any order, in what was said, a roll card's text, the speaker, the player or a dice formula), and the sliders button adds a player or character, a from/to date and "rolls only". Matches are listed with the words highlighted (newest 300 at most) and look and work like normal chat messages. Clear it, or press Escape in the box, and the chat is back untouched; new matching messages join the results as they are posted.
 

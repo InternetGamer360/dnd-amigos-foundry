@@ -371,5 +371,13 @@
   "DNDAMIGOS.ChatSearch.Searching": "Searching...",
   "DNDAMIGOS.ChatSearch.None": "Nothing found.",
   "DNDAMIGOS.ChatSearch.Found": "{count} found.",
-  "DNDAMIGOS.ChatSearch.Capped": "Showing the newest {shown} of {count} found. Narrow the search to see older ones."
+  "DNDAMIGOS.ChatSearch.Capped": "Showing the newest {shown} of {count} found. Narrow the search to see older ones.",
+  "DNDAMIGOS.JournalDirectory.PartyJournal": "Party Journal: new session page",
+  "DNDAMIGOS.Help.PartyJournal.Title": "Party Journal",
+  "DNDAMIGOS.Help.PartyJournal.Body": "A shared journal for what happens at the table but never gets typed into the chat: the spoken scenes, decisions, who is where, secrets. \"Party Journal: new session page\" in this menu adds a page named for today's date (for example Dec 3 2026) and opens it. The page is laid out the same every session: where we are, what happened, people and creatures, decisions and promises, clues and open questions, loot and costs, next time, and quotes. The date, GM, players who are connected (by character name) and the scene on screen are filled in for you. If today's page already exists it just opens instead of making a second one. Anyone with edit access to the Party Journal can use it; if the journal doesn't exist yet, the GM's first click creates it with everyone as Owner, and a player is told to ask the GM.",
+  "DNDAMIGOS.PartyJournal.NoJournal": "There is no Party Journal yet. Ask the GM to open this menu entry once to create it.",
+  "DNDAMIGOS.PartyJournal.Created": "Made the Party Journal (everyone can edit it).",
+  "DNDAMIGOS.PartyJournal.NoEdit": "You can't edit the Party Journal. Ask the GM to give players Owner access to it. Opening it to read.",
+  "DNDAMIGOS.PartyJournal.Exists": "Today's page ({name}) already exists. Opening it.",
+  "DNDAMIGOS.PartyJournal.PageCreated": "Added the page {name} to the Party Journal."
 }
