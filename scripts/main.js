@@ -7,19 +7,19 @@
 // what does anything; opening a sheet or the sidebar never talks to
 // the site on its own.
 
-import { configureLore, pullLore, describePull, pushLore, openLoreDialog } from './lore.js';
+import { configureLore } from './lore.js';
 import { openDialog, confirmDialog, MenuWindow } from './windows.js';
 import { configureNethys, openNethysWindow } from './nethys.js';
 import { configureStash, openStashWindow } from './stash.js';
 import { configureSessionSync, openSessionSync } from './session-sync.js';
-import { configureRecap, openRecapWindow } from './recap.js';
+import { configureRecap } from './recap.js';
 import { openBreakMenu } from './break.js';
 import { configureEyffo, openEyffo } from './eyffo.js';
 import { configureSheetCheck } from './sheet-check.js';
 import './chat-search.js'; // search box above the chat (registers its own hooks)
 import { heroPointRuleAvailable, heroPointRuleLabel, toggleHeroPointRule } from './hero-points.js'; // house rule: a hero point raises the degree of success (also registers its own hooks)
 import { configureCharacterImport, openCharacterImport } from './character-import.js';
-import { openPartyJournal } from './party-journal.js'; // a dated, pre-laid-out page in the shared Party Journal
+import { openJournalWindow, tidyJournalFolder } from './journal.js'; // every journal feature in one window: Party Journal, Session Recap, NPCs & Places
 import { MODULE_ID, esc as attr, tipHeaderButtons, addHeaderButton } from './util.js';
 
 
@@ -980,8 +980,8 @@ function buildBasicPf2eUpdate(character) {
 
 /* --------------------------------------------------------------------
    The "D&D Amigos" journal directory button: opens the same menu as the
-   & button on the game screen (End of Session Sync, Post Session Update,
-   Manage Loot, NPCs & Places, Ask Nethys, and the GM-only items).
+   & button on the game screen (End of Session Sync, Journal, Manage Loot,
+   Ask Nethys, and the GM-only items).
 -------------------------------------------------------------------- */
 
 /**
@@ -1005,29 +1005,23 @@ function addDirectoryButton(container, { className, icon, labelKey, onClick }) {
  * Dialog buttons rather than a Foundry ContextMenu, since that's the
  * same well-established API the rest of this module already leans on
  * (NPCs & Places, Manage Loot, etc.), with no positioning quirks to worry
- * about across Foundry versions. Post Session Update, Manage Loot, and
- * NPCs & Places are open to every player; Import from D&D Amigos and Push
- * NPCs & Places to Site stay GM-only, since they create or send the
- * campaign's lore (real JournalEntry world documents, which players can't
- * by default).
+ * about across Foundry versions. Everything journal-related (Party
+ * Journal, Session Recap, NPCs & Places, pulling lore) is one "Journal"
+ * entry since 1.16.0 (scripts/journal.js), which shows the GM-only parts
+ * to the GM only.
  */
 function openAmigosMenu() {
   const entries = [
     { action: 'help', icon: 'fa-circle-question', labelKey: 'DNDAMIGOS.JournalDirectory.HelpButton', onClick: openHelpDialog, help: true },
     { action: 'session-sync', icon: 'fa-flag-checkered', labelKey: 'DNDAMIGOS.JournalDirectory.SessionSync', onClick: openSessionSync, gold: true },
-    { action: 'post-event', icon: 'fa-paper-plane', labelKey: 'DNDAMIGOS.JournalDirectory.PostEvent', onClick: openPostEventDialog },
-    { action: 'party-journal', icon: 'fa-book-open', labelKey: 'DNDAMIGOS.JournalDirectory.PartyJournal', onClick: openPartyJournal },
+    { action: 'journal', icon: 'fa-book-open', labelKey: 'DNDAMIGOS.JournalDirectory.Journal', onClick: openJournalWindow, gold: true },
     { action: 'manage-loot', icon: 'fa-sack-dollar', labelKey: 'DNDAMIGOS.JournalDirectory.ManageLoot', onClick: openStashWindow, gold: true },
-    { action: 'lookup', icon: 'fa-users', labelKey: 'DNDAMIGOS.JournalDirectory.Lookup', onClick: openLoreDialog },
     { action: 'nethys', icon: 'fa-hat-wizard', labelKey: 'DNDAMIGOS.JournalDirectory.AskNethys', onClick: openNethysWindow },
     { action: 'break', icon: 'fa-mug-hot', labelKey: 'DNDAMIGOS.JournalDirectory.Break', onClick: openBreakMenu },
     { action: 'import-character', icon: 'fa-file-import', labelKey: 'DNDAMIGOS.JournalDirectory.ImportCharacter', onClick: openCharacterImport },
     { action: 'eyffo', icon: 'fa-dungeon', labelKey: 'DNDAMIGOS.JournalDirectory.Eyffo', onClick: openEyffo },
   ];
   if (game.user.isGM) {
-    entries.push({ action: 'session-recap', icon: 'fa-feather', labelKey: 'DNDAMIGOS.JournalDirectory.SessionRecap', onClick: openRecapWindow });
-    entries.push({ action: 'import-info', icon: 'fa-download', labelKey: 'DNDAMIGOS.JournalDirectory.ImportInfo', onClick: importCampaignInfo });
-    entries.push({ action: 'push-lore', icon: 'fa-upload', labelKey: 'DNDAMIGOS.JournalDirectory.PushLore', onClick: pushLore });
     if (heroPointRuleAvailable()) entries.push({ action: 'hero-rule', icon: 'fa-circle-h', label: heroPointRuleLabel(), onClick: toggleHeroPointRule });
   }
 
@@ -1067,11 +1061,14 @@ function openHelpDialog() {
   const sections = [
     ['DNDAMIGOS.Help.Menu.Title', 'DNDAMIGOS.Help.Menu.Body'],
     ['DNDAMIGOS.Help.SessionSync.Title', 'DNDAMIGOS.Help.SessionSync.Body'],
+    ['DNDAMIGOS.Help.Journal.Title', 'DNDAMIGOS.Help.Journal.Body'],
+    ['DNDAMIGOS.Help.PartyJournal.Title', 'DNDAMIGOS.Help.PartyJournal.Body'],
     ['DNDAMIGOS.Help.Recap.Title', 'DNDAMIGOS.Help.Recap.Body'],
-    ['DNDAMIGOS.Help.Sync.Title', 'DNDAMIGOS.Help.Sync.Body'],
-    ['DNDAMIGOS.Help.PostEvent.Title', 'DNDAMIGOS.Help.PostEvent.Body'],
-    ['DNDAMIGOS.Help.ManageLoot.Title', 'DNDAMIGOS.Help.ManageLoot.Body'],
     ['DNDAMIGOS.Help.Lookup.Title', 'DNDAMIGOS.Help.Lookup.Body'],
+    ['DNDAMIGOS.Help.ImportInfo.Title', 'DNDAMIGOS.Help.ImportInfo.Body'],
+    ['DNDAMIGOS.Help.PushLore.Title', 'DNDAMIGOS.Help.PushLore.Body'],
+    ['DNDAMIGOS.Help.Sync.Title', 'DNDAMIGOS.Help.Sync.Body'],
+    ['DNDAMIGOS.Help.ManageLoot.Title', 'DNDAMIGOS.Help.ManageLoot.Body'],
     ['DNDAMIGOS.Help.Nethys.Title', 'DNDAMIGOS.Help.Nethys.Body'],
     ['DNDAMIGOS.Help.Break.Title', 'DNDAMIGOS.Help.Break.Body'],
     ['DNDAMIGOS.Help.CharImport.Title', 'DNDAMIGOS.Help.CharImport.Body'],
@@ -1079,9 +1076,6 @@ function openHelpDialog() {
     ['DNDAMIGOS.Help.Check.Title', 'DNDAMIGOS.Help.Check.Body'],
     ['DNDAMIGOS.Help.HeroPoint.Title', 'DNDAMIGOS.Help.HeroPoint.Body'],
     ['DNDAMIGOS.Help.ChatSearch.Title', 'DNDAMIGOS.Help.ChatSearch.Body'],
-    ['DNDAMIGOS.Help.PartyJournal.Title', 'DNDAMIGOS.Help.PartyJournal.Body'],
-    ['DNDAMIGOS.Help.PushLore.Title', 'DNDAMIGOS.Help.PushLore.Body'],
-    ['DNDAMIGOS.Help.ImportInfo.Title', 'DNDAMIGOS.Help.ImportInfo.Body'],
     ['DNDAMIGOS.Help.Identity.Title', 'DNDAMIGOS.Help.Identity.Body'],
   ];
 
@@ -1206,6 +1200,7 @@ function placeCanvasButton() {
 }
 
 Hooks.once('ready', () => {
+  tidyJournalFolder(); // GM: the module's journals into the "D&D Amigos" folder
   try {
     placeCanvasButton();
   } catch (err) {
@@ -1213,125 +1208,3 @@ Hooks.once('ready', () => {
   }
 });
 
-/* --------------------------------------------------------------------
-   "Post Session Update" — D&D Amigos menu item, open to everyone. A
-   small dialog to message the campaign's Discord, optionally also
-   logging it as a real entry in the site's session log.
--------------------------------------------------------------------- */
-
-function openPostEventDialog() {
-  if (!isConfigured()) {
-    ui.notifications.warn(game.i18n.localize('DNDAMIGOS.ActorSheet.NotConfigured'));
-    return;
-  }
-
-  openDialog({
-    title: game.i18n.localize('DNDAMIGOS.PostEvent.Title'),
-    content: `
-      <div class="form-group">
-        <label>${game.i18n.localize('DNDAMIGOS.PostEvent.MessageLabel')}</label>
-        <textarea name="message" rows="4" style="width:100%;"></textarea>
-      </div>
-      <div class="form-group">
-        <label>
-          <input type="checkbox" name="log-to-journal" checked>
-          ${game.i18n.localize('DNDAMIGOS.PostEvent.LogToJournalLabel')}
-        </label>
-      </div>
-    `,
-    buttons: {
-      send: {
-        label: game.i18n.localize('DNDAMIGOS.PostEvent.Send'),
-        callback: async (html) => {
-          const message = html.find('[name="message"]').val().trim();
-          const logToJournal = html.find('[name="log-to-journal"]').is(':checked');
-          if (!message) return;
-
-          try {
-            const journalId = game.settings.get(MODULE_ID, 'journalId');
-            const data = await apiRequest('post-event.php', {
-              method: 'POST',
-              body: { journal_id: journalId, message, log_to_journal: logToJournal, user_id: getMyUserId() },
-            });
-            ui.notifications.info(
-              data.logged_to_journal
-                ? game.i18n.localize('DNDAMIGOS.PostEvent.Success')
-                : game.i18n.localize('DNDAMIGOS.PostEvent.SuccessNoLog')
-            );
-          } catch (err) {
-            ui.notifications.error(game.i18n.format('DNDAMIGOS.Error.Generic', { error: err.message }));
-          }
-        },
-      },
-      cancel: { label: game.i18n.localize('Cancel') },
-    },
-    default: 'send',
-  });
-}
-
-/* --------------------------------------------------------------------
-   "Import from D&D Amigos" — D&D Amigos menu item, GM only (creates
-   real JournalEntry world documents, which players can't by default).
-   Pulls Places/NPCs in as Journal Entries and shows the current
-   user's E.Y.F.F.O. mini-game stats, if any. (Loot isn't imported: it
-   lives in the PF2e Party actor's inventory; see scripts/stash.js.)
--------------------------------------------------------------------- */
-
-async function importCampaignInfo() {
-  if (!isConfigured()) {
-    ui.notifications.warn(game.i18n.localize('DNDAMIGOS.ActorSheet.NotConfigured'));
-    return;
-  }
-
-  const journalId = game.settings.get(MODULE_ID, 'journalId');
-  ui.notifications.info(game.i18n.localize('DNDAMIGOS.Import.Working'));
-
-  let info;
-  try {
-    info = await apiRequest(`campaign-info.php?journal_id=${journalId}`);
-  } catch (err) {
-    ui.notifications.error(game.i18n.format('DNDAMIGOS.Error.Generic', { error: err.message }));
-    return;
-  }
-
-  // NPCs and Places: add what is new, refresh what you have not touched, never overwrite your own work.
-  try {
-    ui.notifications.info(describePull(await pullLore(info)));
-  } catch (err) {
-    ui.notifications.error(game.i18n.format('DNDAMIGOS.Error.Generic', { error: err.message }));
-  }
-
-  // E.Y.F.F.O. stats for the current user, shown directly rather than
-  // written into a journal entry — it's a personal snapshot, not
-  // shared campaign lore. Needs the site's numeric user id, not
-  // game.user.id (Foundry's own internal id for the current user,
-  // which persona.php has no way to make sense of) — that's what the
-  // "My D&D Amigos Identity" client setting is for.
-  const myUserId = getMyUserId();
-  if (!myUserId) {
-    ui.notifications.info(game.i18n.localize('DNDAMIGOS.Import.NoIdentity'));
-  } else {
-    try {
-      const personaData = await apiRequest(`persona.php?user_id=${myUserId}`);
-      if (personaData.has_persona) {
-        const p = personaData.persona;
-        openDialog({
-          title: game.i18n.localize('DNDAMIGOS.Import.Title'),
-          content: `
-            <p><strong>${attr(p.name)}</strong> — ${game.i18n.format('DNDAMIGOS.Import.PersonaLevel', { level: p.level })}</p>
-            <p>${game.i18n.format('DNDAMIGOS.Import.PersonaStats1', { hp: `${p.hp_current}/${p.hp_max}`, gold: p.gold, turns: p.turns_remaining })}</p>
-            <p>${game.i18n.format('DNDAMIGOS.Import.PersonaStats2', { attack: p.attack, defense: p.defense, cargo: p.cargo_capacity })}</p>
-          `,
-          buttons: { ok: { label: game.i18n.localize('DNDAMIGOS.Common.Ok') } },
-        });
-      } else {
-        ui.notifications.info(game.i18n.localize('DNDAMIGOS.Import.PersonaNone'));
-      }
-    } catch (err) {
-      // Non-fatal — the journal-entry import above already succeeded.
-      ui.notifications.warn(game.i18n.format('DNDAMIGOS.Error.Generic', { error: err.message }));
-    }
-  }
-
-  ui.notifications.info(game.i18n.localize('DNDAMIGOS.Import.Done'));
-}

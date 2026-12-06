@@ -854,3 +854,21 @@ mark.dah-hit {
   padding: 0 1px;
   border-radius: 2px;
 }
+
+/* The Journal window (scripts/journal.js): three titled parts, each with its buttons. */
+.dnd-amigos-journal-section {
+  margin-bottom: 12px;
+  padding-bottom: 10px;
+  border-bottom: 1px solid rgba(0, 0, 0, 0.15);
+}
+.dnd-amigos-journal-section:last-child {
+  border-bottom: none;
+  margin-bottom: 0;
+}
+.dnd-amigos-journal-section h3 {
+  margin: 0 0 2px;
+  border: none;
+}
+.dnd-amigos-journal-section .notes {
+  margin: 0 0 6px;
+}
