@@ -1,9 +1,12 @@
 // D&D Amigos Connector — scripts/recap.js
 //
-// Session Recap (GM only): Nethys drafts a session-log entry from tonight's chat; the GM reads
-// one preview and posts it. Built to be light on the GM: no form to fill in first.
+// Session Recap (GM only): Nethys drafts a session-log entry from tonight's Party Journal page
+// and chat; the GM reads one preview and posts it.
 //
-//   1. Opening the window starts the draft at once, from chat since the last recap (or since
+//   0. Review (1.16.0): the GM first sees the night's Party Journal page (the one named for the
+//      session's date, or any other page picked from the list), can open it to fix it, and
+//      approves it. Only then is the recap written. With no page, it is written from chat alone.
+//   1. The draft starts at once, from chat since the last recap (or since
 //      the last 4+ hour quiet gap the first time). The range shows in one line, with Change.
 //   2. The module condenses the chat into a compact transcript and computes "By the dice"
 //      exactly from the dice results (never by the AI); the site
@@ -12,14 +15,16 @@
 //   3. One preview, as the Session Log will show it: Post (most nights), Edit (the whole entry
 //      in one box), or Rewrite with an optional line from the GM ("they found the vault key",
 //      "shorter"), which redraws the whole recap and keeps the dice exact.
-//   4. Post (engine/api/foundry/recap-post.php) + a page in the "Session Recaps" journal; that
-//      moment becomes "the last recap" for next time.
+//   4. Post (engine/api/foundry/recap-post.php: an entry in the campaign's Session Log) + a page in
+//      the "Session Recaps" journal; that moment becomes "the last recap" for next time. The
+//      approved Party Journal page goes up as the last part of the same Session Log entry.
 //
 // Click-to-run like the rest of the module. main.js hands over its API helpers through
 // configureRecap(), so the two files never import each other.
 
 import { openDialog } from './windows.js';
-import { esc, t } from './util.js';
+import { esc, t, createModuleJournal } from './util.js';
+import { findPartyJournal, sessionPages, pageForSession, pageApproval, approvePage, pageMarkdown, openAtPage } from './party-journal.js';
 
 let deps = null;
 
@@ -143,13 +148,14 @@ const sessionDate = (start) => toLocalInput(start).slice(0, 10);
 const listToText = (items) => (items ?? []).map((x) => `- ${x}`).join('\n');
 const textToList = (text) => String(text ?? '').split('\n').map((l) => l.replace(/^\s*[-*•]\s*/, '').trim()).filter(Boolean);
 
-/** The Session Log entry body: story, highlights, the exact dice lines, worth noting. */
-function composeBody(recap, dice) {
+/** The Session Log entry body: story, highlights, the exact dice lines, worth noting, then the approved Party Journal page. */
+function composeBody(recap, dice, journal = null) {
   const parts = [];
   if (recap.story) parts.push(`**${t('DNDAMIGOS.Recap.PreviouslyOn')}**\n${recap.story}`);
   if (recap.highlights?.length) parts.push(`**${t('DNDAMIGOS.Recap.Section.highlights')}**\n${listToText(recap.highlights)}`);
   if (dice.length) parts.push(`**${t('DNDAMIGOS.Recap.Section.dice')}**\n${listToText(dice)}`);
   if (recap.worth_noting?.length) parts.push(`**${t('DNDAMIGOS.Recap.Section.worth_noting')}**\n${listToText(recap.worth_noting)}`);
+  if (journal?.text) parts.push(`**${t('DNDAMIGOS.Recap.JournalSection', { name: journal.name })}**`, journal.text);
   return parts.join('\n\n');
 }
 
@@ -182,6 +188,83 @@ export function openRecapWindow() {
   }
   const messages = sortedMessages();
   const range = defaultRange(messages);
+  openReviewWindow(messages, range);
+}
+
+/**
+ * Step 1: the GM reviews the night's Party Journal page and approves it. The recap is only
+ * written after that. Another page can be picked from the list, or none (chat only).
+ */
+function openReviewWindow(messages, range) {
+  const pages = sessionPages().slice(0, 12);
+  const preferred = pageForSession(range.start, range.end);
+  const options = [
+    ...pages.map((p) => `<option value="${esc(p.id)}"${p === preferred ? ' selected' : ''}>${esc(p.name)}${pageApproval(p) ? ` ✓` : ''}</option>`),
+    `<option value=""${preferred ? '' : ' selected'}>${esc(t('DNDAMIGOS.Recap.Review.NoPage'))}</option>`,
+  ].join('');
+
+  const dialog = openDialog({
+    title: t('DNDAMIGOS.Recap.Review.Title'),
+    width: 600,
+    content: `
+      <div class="dnd-amigos-recap">
+        <p>${esc(t('DNDAMIGOS.Recap.Review.Intro'))}</p>
+        <p><label>${esc(t('DNDAMIGOS.Recap.Review.Page'))} <select data-role="page">${options}</select></label>
+          <a data-action="open-page"><i class="fa-solid fa-pen"></i> ${esc(t('DNDAMIGOS.Recap.Review.OpenPage'))}</a>
+          · <a data-action="refresh"><i class="fa-solid fa-rotate"></i> ${esc(t('DNDAMIGOS.Recap.Review.Refresh'))}</a></p>
+        <p class="dnd-amigos-recap-count" data-role="approval"></p>
+        <div class="dnd-amigos-recap-preview" data-role="preview"></div>
+        <div class="dnd-amigos-recap-actions">
+          <button type="button" data-action="approve" class="dnd-amigos-menu-item-gold"></button>
+        </div>
+      </div>`,
+    buttons: { close: { label: game.i18n.localize('Close') } },
+    render: (html) => {
+      const root = html[0];
+      const $ = (sel) => root.querySelector(sel);
+      const selected = () => findPartyJournal()?.pages.get($('[data-role="page"]').value) ?? null;
+      const show = () => {
+        const page = selected();
+        const approval = pageApproval(page);
+        const text = page ? pageMarkdown(page) : '';
+        $('[data-role="preview"]').innerHTML = page
+          ? (text ? bodyToHtml(text) : `<p><em>${esc(t('DNDAMIGOS.Recap.Review.Empty'))}</em></p>`)
+          : `<p><em>${esc(t('DNDAMIGOS.Recap.Review.ChatOnly'))}</em></p>`;
+        $('[data-role="approval"]').textContent = approval
+          ? t('DNDAMIGOS.Recap.Review.Approved', { by: approval.by, at: new Date(approval.at).toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' }) })
+          : '';
+        $('[data-action="open-page"]').hidden = !page;
+        $('[data-action="approve"]').innerHTML = page
+          ? `<i class="fa-solid fa-check"></i> ${esc(t('DNDAMIGOS.Recap.Review.Approve'))}`
+          : `<i class="fa-solid fa-feather"></i> ${esc(t('DNDAMIGOS.Recap.Review.WriteChatOnly'))}`;
+      };
+      $('[data-role="page"]').addEventListener('change', show);
+      $('[data-action="refresh"]').addEventListener('click', show);
+      $('[data-action="open-page"]').addEventListener('click', () => {
+        const page = selected();
+        if (page) openAtPage(page.parent, page);
+      });
+      $('[data-action="approve"]').addEventListener('click', async () => {
+        const page = selected();
+        if (page) {
+          try {
+            await approvePage(page);
+          } catch (err) {
+            ui.notifications.error(t('DNDAMIGOS.Recap.Failed', { error: err.message }));
+            return;
+          }
+        }
+        dialog.close?.();
+        openDraftWindow(messages, range, page);
+      });
+      show();
+    },
+  });
+}
+
+/** Step 2: Nethys writes the recap from the approved page (if any) and the chat; the GM posts it. */
+function openDraftWindow(messages, range, page) {
+  const journal = () => (page ? { name: page.name, text: pageMarkdown(page) } : null);
 
   const dialog = openDialog({
     title: t('DNDAMIGOS.Recap.Title'),
@@ -214,7 +297,7 @@ export function openRecapWindow() {
     render: (html) => {
       const root = html[0];
       const $ = (sel) => root.querySelector(sel);
-      const state = { start: range.start, end: range.end, request: null, recap: null, dice: [], edited: null };
+      const state = { start: range.start, end: range.end, request: null, recap: null, dice: [], edited: null, journal: journal() };
       const setStatus = (text) => { $('[data-role="status"]').textContent = text || ''; };
       const setBusy = (busy) => root.querySelectorAll('.dnd-amigos-recap-actions button, [data-action="rewrite-go"]').forEach((b) => { b.disabled = busy || !state.recap; });
 
@@ -227,14 +310,14 @@ export function openRecapWindow() {
       const showPreview = () => {
         $('[data-role="editor"]').hidden = true;
         $('[data-role="preview"]').hidden = false;
-        $('[data-role="preview"]').innerHTML = `<h2>${esc(state.recap.title || t('DNDAMIGOS.Recap.Title'))}</h2>${bodyToHtml(composeBody(state.recap, state.dice))}`;
+        $('[data-role="preview"]').innerHTML = `<h2>${esc(state.recap.title || t('DNDAMIGOS.Recap.Title'))}</h2>${bodyToHtml(composeBody(state.recap, state.dice, state.journal))}`;
         $('[data-action="edit"]').innerHTML = `<i class="fa-solid fa-pen"></i> ${esc(t('DNDAMIGOS.Recap.Edit'))}`;
       };
 
       // Draft (or redraw) the whole recap. `instruction` is the GM's optional line.
       const write = async (instruction = '') => {
         const list = inRange();
-        if (!list.length && !instruction) {
+        if (!list.length && !instruction && !state.journal?.text) {
           setStatus(t('DNDAMIGOS.Recap.Nothing'));
           return;
         }
@@ -247,7 +330,7 @@ export function openRecapWindow() {
           session_label: sessionLabel(state.start, state.end),
           transcript: session.transcript,
           dice_summary: state.dice.join('\n'),
-          notes: '',
+          notes: state.journal?.text ?? '',
         };
         const body = state.recap && instruction !== null ? { ...state.request, current: state.recap, instruction } : state.request;
         setBusy(true);
@@ -288,7 +371,7 @@ export function openRecapWindow() {
           return;
         }
         $('[data-role="edit-title"]').value = state.edited?.title ?? state.recap.title;
-        $('[data-role="edit-body"]').value = state.edited?.body ?? composeBody(state.recap, state.dice);
+        $('[data-role="edit-body"]').value = state.edited?.body ?? composeBody(state.recap, state.dice, state.journal);
         $('[data-role="preview"]').hidden = true;
         $('[data-role="editor"]').hidden = false;
         $('[data-action="edit"]').innerHTML = `<i class="fa-solid fa-eye"></i> ${esc(t('DNDAMIGOS.Recap.Preview'))}`;
@@ -310,7 +393,7 @@ export function openRecapWindow() {
       $('[data-action="post"]').addEventListener('click', async () => {
         const editing = !$('[data-role="editor"]').hidden;
         const title = editing ? $('[data-role="edit-title"]').value.trim() : (state.edited?.title ?? state.recap.title);
-        const body = editing ? $('[data-role="edit-body"]').value.trim() : (state.edited?.body ?? composeBody(state.recap, state.dice));
+        const body = editing ? $('[data-role="edit-body"]').value.trim() : (state.edited?.body ?? composeBody(state.recap, state.dice, state.journal));
         if (!body) {
           setStatus(t('DNDAMIGOS.Recap.Empty'));
           return;
@@ -349,7 +432,7 @@ async function saveJournalPage(name, body) {
   const page = { name, type: 'text', text: { content: bodyToHtml(body) } };
   const journal = game.journal.find((j) => j.name === RECAP_JOURNAL);
   if (journal) await journal.createEmbeddedDocuments('JournalEntryPage', [page]);
-  else await JournalEntry.create({ name: RECAP_JOURNAL, pages: [page] });
+  else await createModuleJournal({ name: RECAP_JOURNAL, pages: [page] });
 }
 
 // Exposed for tests (pure helpers, no Foundry state).

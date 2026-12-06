@@ -15,8 +15,8 @@ sits just left of the sidebar on Foundry v13+, or in the bottom-right of
 the play area on v12; the top right is left alone because PF2e shows
 conditions and effects there.) The menu has everything below except Sync (which lives on the actor sheet
 itself, since it's specific to one character). Every menu item is
-available to every player, not just the GM, except "Import from D&D
-Amigos," which stays GM-only. The top of that menu also has **"How to
+available to every player, not just the GM; inside the Journal window the
+GM also sees Session Recap and Pull NPCs & Places. The top of that menu also has **"How to
 Use This Module"** — a plain-language reference covering every feature
 below (Sync included), set apart from the action items with its own
 divider so it's easy to find without being mistaken for one of them.
@@ -60,11 +60,21 @@ divider so it's easy to find without being mistaken for one of them.
 - **Search the chat** (box above the chat). Searches every message you can see, not just
   the ones on screen: words (all must appear), a player or character, a date range, rolls
   only. Matches are listed with the words highlighted; clear it and the chat is untouched.
-- **Party Journal** (menu entry "Party Journal: new session page"). Adds a page named for
+- **Journal** (menu entry "Journal", since 1.16.0). One window for everything about
+  journals, in three parts: **Party Journal** (open tonight's page, or the whole journal),
+  **Session Recap** (GM: approve tonight's page, then write and post the recap) and
+  **NPCs & Places** (search, read and add notes; the GM can also pull them from the
+  website). All the module's journals (Party Journal, Session Recaps, D&D Amigos: NPCs,
+  D&D Amigos: Places) live in one "D&D Amigos" folder in the Journal tab; on load the GM's
+  client moves any that aren't in a folder into it. Sending things to the website happens
+  in one place: End of Session Sync.
+- **Party Journal** (Journal → "Open tonight's page"). Adds a page named for
   today's date to the world's "Party Journal" and opens it, laid out the same every session
   (where we are, what happened, people, decisions, clues, loot, next time, quotes) with the
   date, GM, connected players and current scene filled in. For what is said at the table but
   never typed into the chat. The GM's first click creates the journal if it doesn't exist.
+  After the session the GM approves the page in Session Recap; it feeds the recap and goes
+  to the website as the last part of the recap's Session Log entry.
 - **Hero points raise the degree of success** (house rule, Pathfinder 2e / Starfinder 2e).
   Reroll using Hero Point on a check card spends the point and raises the result one
   degree instead of rerolling; the dice stay the same. Needs a DC; a critical success
@@ -89,21 +99,23 @@ divider so it's easy to find without being mistaken for one of them.
   Pull and Push work as usual. If the world or campaign already has a character
   by that name, the name box suggests a new one (typing your own works too).
   Needs permission to create actors in the world.
-- **Session Recap** (GM only; in the menu and linked from End of Session
-  Sync) — Nethys drafts a session-log entry from the night's chat as soon
-  as the window opens; there's no form to fill in first. The session is
-  everything since the last recap (one line at the top, with a **change**
-  link). The module condenses the chat into a compact transcript and counts
-  **By the dice** exactly from the dice results; the site
-  (`engine/api/foundry/recap-draft.php`) has Nethys write the title, story,
-  highlights and worth noting. You get one preview, as the Session Log will
-  show it: **Post** (most nights), **Edit** (the whole entry in one box), or
-  **Rewrite…** with an optional line such as a fact Nethys missed or
-  "shorter". Post adds it to the Session Log (`recap-post.php`) and to the
-  world's "Session Recaps" journal.
-- **Post Session Update** — opens a small dialog to send a message to
-  the campaign's Discord, optionally also logging it as a real entry in
-  the site's session log.
+- **Session Recap** (GM only; Journal → "Review tonight's page and write the
+  recap", also linked from End of Session Sync). Two steps. First **review**: the
+  night's Party Journal page (the one named for the session's date; pick another from
+  the list, or none to use the chat alone) is shown as the website will show it, with
+  **Open to edit** and **Refresh**; **Approve** marks it reviewed (a flag on the page).
+  Then Nethys writes the recap from that page and the chat. The session is everything
+  since the last recap (one line at the top, with a **change** link). The module
+  condenses the chat into a compact transcript and counts **By the dice** exactly from
+  the dice results; the site (`engine/api/foundry/recap-draft.php`) has Nethys write
+  the title, story, highlights and worth noting, with the page as its main source. You
+  get one preview, as the Session Log will show it: **Post** (most nights), **Edit**
+  (the whole entry in one box), or **Rewrite…** with an optional line such as a fact
+  Nethys missed or "shorter". Post adds one entry to the campaign's Session Log on the
+  website (`recap-post.php`): the recap, then the approved Party Journal page. It also
+  saves the recap in the world's "Session Recaps" journal. This is the only way the
+  module adds to the Session Log (Post Session Update was removed in 1.16.0), and
+  nothing goes to Discord.
 - **Manage Loot** (called out in gold in the menu) — party loot lives
   in Foundry: the PF2e **Party** actor's inventory is the party stash
   (the "party" entry PF2e keeps in the Actors tab). Drag items in from
@@ -123,7 +135,7 @@ divider so it's easy to find without being mistaken for one of them.
   the GM also gets **Import Site Loot**: it copies the old site-side
   ledger into the stash as treasure items (value split per item, notes
   as the description) and syncs.
-- **NPCs & Places** (open to everyone) —
+- **NPCs & Places** (Journal → "Search, read and add notes"; everyone) —
   search the campaign's NPCs and Places, open one to read it (portrait,
   tagline, description), and add **notes** the whole party can see.
   Notes are shared with the website: anything written here appears on
@@ -132,8 +144,8 @@ divider so it's easy to find without being mistaken for one of them.
   Writing a note needs your identity set (see below); reading doesn't.
   The window's GM-only buttons are **New NPC** / **New Place** (a ready
   page in the right journal; the journal opens, large and resizable, at
-  the new page, and you click its pencil to write it) and **Push to Site**.
-- **Push NPCs & Places to Site** (GM only; also in the menu) — NPCs and
+  the new page, and you click its pencil to write it).
+- **Sending NPCs & Places to the site** (GM only; part of End of Session Sync) — NPCs and
   Places are *written in Foundry*: one journal page each, in the
   "D&D Amigos: NPCs" and "D&D Amigos: Places" journals. Start a page
   with one italic line (the tagline), then the description. Pushing
@@ -147,11 +159,9 @@ divider so it's easy to find without being mistaken for one of them.
   campaign's DM (or a site admin) can push; their identity must be
   set. Entries pushed from Foundry are marked on the site "Written in
   Foundry" and can't be edited there, only noted on.
-- **Import from D&D Amigos** (GM only) — pulls the campaign's Places
-  and NPCs in as Journal Entries (loot isn't imported: it lives in the
-  Party actor, see Manage Loot), and shows your E.Y.F.F.O.
-  mini-game stats in a popup if you've set your identity and played it.
-  For NPCs and Places it **adds pages that are not here yet and
+- **Pull NPCs & Places from the website** (GM only; in the Journal window) — pulls
+  the campaign's Places and NPCs in as Journal Entries (loot isn't imported: it
+  lives in the Party actor, see Manage Loot). For NPCs and Places it **adds pages that are not here yet and
   refreshes pages you have not touched, but never overwrites or deletes
   a page you changed or made in Foundry** (it tells you how many it left
   alone). A page you already had with the same name as a site entry is

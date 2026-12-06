@@ -9,17 +9,20 @@
 //   pullLore(info)    site -> Foundry. Adds pages for NPCs/places that are not here
 //                     yet and refreshes pages you have not changed. It NEVER
 //                     overwrites or deletes a page you edited or made in Foundry.
-//   pushLore()        Foundry -> site (GM only). Sends every page in those two
+//   pushLoreCore()    Foundry -> site (GM only, run by End of Session Sync). Sends every page in those two
 //                     journals up; a page remembers its site entry, so pushing
 //                     again updates it instead of duplicating it. Portraits go too.
 //   openLoreDialog()  the "NPCs & Places" window: search, read, and add notes.
+//
+// Since 1.16.0 these are reached from the Journal window (journal.js): Search & notes, and
+// Pull from site for the GM. Pushing happens in End of Session Sync (pushLoreCore).
 //
 // main.js hands over the pieces of itself this file needs through
 // configureLore() (its API helpers and settings), so the two files never
 // import each other.
 
 import { openDialog } from './windows.js';
-import { esc, t } from './util.js';
+import { esc, t, createModuleJournal } from './util.js';
 
 let deps = null;
 
@@ -117,7 +120,7 @@ function findLoreJournal(kind) {
 }
 
 async function ensureLoreJournal(kind) {
-  return findLoreJournal(kind) || JournalEntry.create({ name: KINDS[kind].title });
+  return findLoreJournal(kind) || createModuleJournal({ name: KINDS[kind].title });
 }
 
 /* --------------------------------------------------------------------
@@ -184,7 +187,7 @@ export function describePull(summary) {
     if (c.added) parts.push(`${c.added} added`);
     if (c.updated) parts.push(`${c.updated} updated`);
     if (c.linked) parts.push(`${c.linked} matched to pages you already had`);
-    if (c.kept) parts.push(`${c.kept} left alone (you changed them here; push to update the site)`);
+    if (c.kept) parts.push(`${c.kept} left alone (you changed them here; End of Session Sync sends them to the site)`);
     if (parts.length) bits.push(`${KINDS[kind].plural}: ${parts.join(', ')}`);
   }
   return bits.join('. ') || 'NPCs and places are already up to date.';
@@ -194,35 +197,31 @@ export function describePull(summary) {
    Push: Foundry -> site (GM only)
 -------------------------------------------------------------------- */
 
-/** How many NPC/Place pages a push would send (End of Session Sync's checklist shows this). */
-export function countLorePages() {
-  return Object.keys(KINDS).reduce((n, kind) => {
-    const journal = findLoreJournal(kind);
-    return n + (journal ? [...journal.pages].filter((p) => p.type === 'text' && p.name.trim()).length : 0);
-  }, 0);
-}
-
-export async function pushLore() {
+/** The Journal window's "Pull from site" (GM): fetch the campaign and run pullLore, with notifications. */
+export async function pullLoreFromSite() {
   if (!game.user.isGM) {
-    ui.notifications.warn(t('DNDAMIGOS.Lore.GmOnly'));
+    ui.notifications.warn(t('DNDAMIGOS.Lore.PullGmOnly'));
     return;
   }
   if (!deps.isConfigured()) {
     ui.notifications.warn(t('DNDAMIGOS.ActorSheet.NotConfigured'));
     return;
   }
-  if (!deps.getMyUserId()) {
-    ui.notifications.warn(t('DNDAMIGOS.Lore.NeedIdentity'));
-    return;
+  ui.notifications.info(t('DNDAMIGOS.Import.Working'));
+  try {
+    const info = await deps.apiRequest(`campaign-info.php?journal_id=${game.settings.get(deps.MODULE_ID, 'journalId')}`);
+    ui.notifications.info(describePull(await pullLore(info)));
+  } catch (err) {
+    ui.notifications.error(t('DNDAMIGOS.Error.Generic', { error: err.message }));
   }
-  ui.notifications.info(t('DNDAMIGOS.Lore.Pushing'));
-  const { lines, problems } = await pushLoreCore();
-  if (!lines.length && !problems.length) {
-    ui.notifications.info(t('DNDAMIGOS.Lore.NothingToPush'));
-    return;
-  }
-  if (lines.length) ui.notifications.info(`${t('DNDAMIGOS.Lore.Pushed')} ${lines.join('. ')}.`);
-  problems.forEach((p) => ui.notifications.error(t('DNDAMIGOS.Error.Generic', { error: p })));
+}
+
+/** How many NPC/Place pages a push would send (End of Session Sync's checklist shows this). */
+export function countLorePages() {
+  return Object.keys(KINDS).reduce((n, kind) => {
+    const journal = findLoreJournal(kind);
+    return n + (journal ? [...journal.pages].filter((p) => p.type === 'text' && p.name.trim()).length : 0);
+  }, 0);
 }
 
 /**
@@ -348,7 +347,6 @@ export async function openLoreDialog() {
   if (game.user.isGM) {
     buttons.newNpc = { label: t('DNDAMIGOS.Lore.NewNpc'), callback: () => createLorePage('npc') };
     buttons.newPlace = { label: t('DNDAMIGOS.Lore.NewPlace'), callback: () => createLorePage('place') };
-    buttons.push = { label: t('DNDAMIGOS.Lore.PushButton'), callback: () => pushLore() };
   }
 
   openDialog({

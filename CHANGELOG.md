@@ -2,6 +2,13 @@
 
 All notable changes to the D&D Amigos Connector. Newest first.
 
+## 1.16.0 — 2026-12-06
+- **One Journal window.** The D&D Amigos menu's journal entries (Party Journal, Session Recap, NPCs & Places, Import from D&D Amigos, Push NPCs & Places to Site, Post Session Update) are replaced by one entry, **Journal**, with three parts: Party Journal (open tonight's page or the whole journal), Session Recap (GM) and NPCs & Places (search and notes; Pull from the website for the GM).
+- **The recap is written from the Party Journal.** Session Recap now starts by showing the GM tonight's Party Journal page (another page, or none, can be picked). The GM fixes it if needed and approves it; only then does Nethys write the recap, from that page and the chat. Post adds one entry to the campaign's Session Log on the website: the recap followed by the approved page.
+- **No more duplicate paths.** Post Session Update is gone: Session Recap is the one way the module adds to the Session Log, and the module no longer posts to Discord. NPCs & Places go to the website only through End of Session Sync (the separate Push menu entry and the Push to Site button in the NPCs & Places window are gone). Import from D&D Amigos is now Pull NPCs & Places in the Journal window (without the E.Y.F.F.O. stats pop-up; Play E.Y.F.F.O. shows those).
+- **One folder.** The module's journals (Party Journal, Session Recaps, D&D Amigos: NPCs, D&D Amigos: Places) are made in, and moved into, a "D&D Amigos" folder in the Journal tab.
+- Needs the website update that lets the recap read the Party Journal page (recap-draft).
+
 ## 1.15.0 — 2026-12-03
 - **Party Journal session pages.** A new D&D Amigos menu entry, "Party Journal: new session page", adds a page named for today's date (such as Dec 3 2026) to the world's "Party Journal" and opens it. Every page has the same headings, for what is said at the table and never typed into the chat: where we are (location, environment, party positions, active effects), what happened, people and creatures, decisions and promises, clues and open questions, loot and costs, next time, and quotes. The date, GM, connected players (by character name) and the scene on screen are filled in. If today's page already exists it opens instead of making a second one. Any player with edit access can use it; the GM's first click creates the journal if there isn't one (everyone Owner), and a player is told to ask the GM.
 

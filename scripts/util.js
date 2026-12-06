@@ -11,6 +11,27 @@ export const esc = (s) => foundry.utils.escapeHTML(String(s ?? ''));
 /** A localized string, with {placeholders} filled in when data is given. */
 export const t = (key, data) => (data ? game.i18n.format(key, data) : game.i18n.localize(key));
 
+/** The journal folder every journal this module makes goes in (Party Journal, Session Recaps, NPCs, Places). */
+export const JOURNAL_FOLDER = 'D&D Amigos';
+
+/** The "D&D Amigos" journal folder, made if it doesn't exist and this user may make it; else null. */
+export async function journalFolder() {
+  const found = game.folders?.find?.((f) => f.type === 'JournalEntry' && f.name === JOURNAL_FOLDER);
+  if (found || !game.user.isGM) return found ?? null;
+  try {
+    return await Folder.create({ name: JOURNAL_FOLDER, type: 'JournalEntry' });
+  } catch (err) {
+    console.warn('dnd-amigos-connector | could not make the D&D Amigos journal folder', err);
+    return null;
+  }
+}
+
+/** JournalEntry.create, but in the "D&D Amigos" folder. */
+export async function createModuleJournal(data) {
+  const folder = await journalFolder();
+  return JournalEntry.create(folder ? { ...data, folder: folder.id } : data);
+}
+
 /** The world's PF2e Party actor (PF2e's own "active party", else the first party), or null. */
 export function getParty() {
   return game.actors?.party ?? game.actors?.find?.((a) => a.type === 'party') ?? null;
