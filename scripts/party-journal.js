@@ -27,6 +27,7 @@ export function buildTemplate({ date = '', gm = '', present = [], location = '' 
   const list = (items) => `<ul>${items.map((i) => `<li>${i}</li>`).join('')}</ul>`;
   const blank = list(['']);
   return [
+    '<p><em>✎ Write here during the game: what was said, decided and found. After the session the GM checks this page, and it goes on the website with the recap.</em></p>',
     `<p><strong>Date:</strong> ${esc(date)} &nbsp;|&nbsp; <strong>GM:</strong> ${esc(gm)}</p>`,
     `<p><strong>Present:</strong> ${esc(present.join(', '))}</p>`,
     '<p><strong>In-game date / time:</strong> &nbsp;|&nbsp; <strong>Weather:</strong> </p>',
@@ -66,6 +67,15 @@ export function pageForSession(start, end) {
 /** { by, at } once the GM has approved the page for the recap, else null. */
 export const pageApproval = (page) => page?.getFlag?.(MODULE_ID, 'approved') ?? null;
 
+/** When the recap built from this page was posted (ms), else null. */
+export const pageRecapPosted = (page) => page?.getFlag?.(MODULE_ID, 'recapPosted') ?? null;
+
+/** Tonight's page (named for today's date), or null. */
+export function tonightPage() {
+  const name = pageName();
+  return findPartyJournal()?.pages.find((p) => p.name === name) ?? null;
+}
+
 /** The GM's approval: marks the page reviewed, so the recap can be written from it. */
 export async function approvePage(page) {
   await page.setFlag(MODULE_ID, 'approved', { by: game.user.name, at: Date.now() });
@@ -73,6 +83,7 @@ export async function approvePage(page) {
 
 /* The template's own hints, left out when the page is sent anywhere. */
 const HINTS = [
+  '✎ Write here during the game: what was said, decided and found. After the session the GM checks this page, and it goes on the website with the recap.',
   '(underwater, dark, hazards)',
   '(elixirs, spells with long durations)',
   'Name: who they are, what they want, how they treated us',

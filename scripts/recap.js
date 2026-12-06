@@ -23,7 +23,8 @@
 // configureRecap(), so the two files never import each other.
 
 import { openDialog } from './windows.js';
-import { esc, t, createModuleJournal } from './util.js';
+import { esc, t, createModuleJournal, stepBar } from './util.js';
+import { openSessionSync } from './session-sync.js';
 import { findPartyJournal, sessionPages, pageForSession, pageApproval, approvePage, pageMarkdown, openAtPage } from './party-journal.js';
 
 let deps = null;
@@ -208,7 +209,8 @@ function openReviewWindow(messages, range) {
     width: 600,
     content: `
       <div class="dnd-amigos-recap">
-        <p>${esc(t('DNDAMIGOS.Recap.Review.Intro'))}</p>
+        <div data-role="steps">${stepBar(1)}</div>
+        <p class="dnd-amigos-step-help">${esc(t('DNDAMIGOS.Recap.Review.Intro'))}</p>
         <p><label>${esc(t('DNDAMIGOS.Recap.Review.Page'))} <select data-role="page">${options}</select></label>
           <a data-action="open-page"><i class="fa-solid fa-pen"></i> ${esc(t('DNDAMIGOS.Recap.Review.OpenPage'))}</a>
           · <a data-action="refresh"><i class="fa-solid fa-rotate"></i> ${esc(t('DNDAMIGOS.Recap.Review.Refresh'))}</a></p>
@@ -267,10 +269,12 @@ function openDraftWindow(messages, range, page) {
   const journal = () => (page ? { name: page.name, text: pageMarkdown(page) } : null);
 
   const dialog = openDialog({
-    title: t('DNDAMIGOS.Recap.Title'),
+    title: t('DNDAMIGOS.Recap.WindowTitle'),
     width: 600,
     content: `
       <div class="dnd-amigos-recap">
+        <div data-role="steps">${stepBar(2)}</div>
+        <p class="dnd-amigos-step-help" data-role="help">${esc(t('DNDAMIGOS.Recap.HelpWriting'))}</p>
         <p class="dnd-amigos-recap-count"><span data-role="range"></span> · <a data-action="change-range">${esc(t('DNDAMIGOS.Recap.ChangeRange'))}</a></p>
         <div class="dnd-amigos-recap-range" data-role="range-editor" hidden>
           <label>${esc(t('DNDAMIGOS.Recap.From'))} <input type="datetime-local" data-role="start" value="${toLocalInput(range.start)}"></label>
@@ -308,6 +312,8 @@ function openDraftWindow(messages, range, page) {
         $('[data-role="range"]').textContent = `${sessionLabel(state.start, state.end)} · ${t('DNDAMIGOS.Recap.Count', { messages: list.length, rolls })}`;
       };
       const showPreview = () => {
+        $('[data-role="steps"]').innerHTML = stepBar(3);
+        $('[data-role="help"]').textContent = t('DNDAMIGOS.Recap.HelpReady');
         $('[data-role="editor"]').hidden = true;
         $('[data-role="preview"]').hidden = false;
         $('[data-role="preview"]').innerHTML = `<h2>${esc(state.recap.title || t('DNDAMIGOS.Recap.Title'))}</h2>${bodyToHtml(composeBody(state.recap, state.dice, state.journal))}`;
@@ -417,8 +423,10 @@ function openDraftWindow(messages, range, page) {
           journalNote = ` ${t('DNDAMIGOS.Recap.JournalFailed', { error: err.message })}`;
         }
         await game.settings.set(deps.MODULE_ID, 'lastRecapAt', state.end + 59999);
+        if (page) await page.setFlag(deps.MODULE_ID, 'recapPosted', Date.now()).catch(() => {});
         ui.notifications.info(t('DNDAMIGOS.Recap.Posted') + journalNote);
         dialog.close?.();
+        openSessionSync({ finishing: true }); // step 4: send the rest of the night to the website
       });
 
       showRange();

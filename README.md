@@ -61,10 +61,12 @@ divider so it's easy to find without being mistaken for one of them.
   the ones on screen: words (all must appear), a player or character, a date range, rolls
   only. Matches are listed with the words highlighted; clear it and the chat is untouched.
 - **Journal** (menu entry "Journal", since 1.16.0). One window for everything about
-  journals, in three parts: **Party Journal** (open tonight's page, or the whole journal),
-  **Session Recap** (GM: approve tonight's page, then write and post the recap) and
-  **NPCs & Places** (search, read and add notes; the GM can also pull them from the
-  website). All the module's journals (Party Journal, Session Recaps, D&D Amigos: NPCs,
+  journals, laid out in the order of a game night: **① During the session** (open tonight's
+  page; anyone writes on it), **② After the session** (GM: **Finish tonight's session**, a
+  guided flow with a step bar: check the page, Nethys writes the recap, Post, send everything
+  to the website) and **Anytime** (NPCs & Places; the GM can also get them from the website).
+  A status line says where tonight stands, the next thing to do is the one gold button, and
+  every button has a plain-words hint under it. All the module's journals (Party Journal, Session Recaps, D&D Amigos: NPCs,
   D&D Amigos: Places) live in one "D&D Amigos" folder in the Journal tab; on load the GM's
   client moves any that aren't in a folder into it. Sending things to the website happens
   in one place: End of Session Sync.
