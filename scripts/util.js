@@ -32,6 +32,20 @@ export async function createModuleJournal(data) {
   return JournalEntry.create(folder ? { ...data, folder: folder.id } : data);
 }
 
+/**
+ * The step bar at the top of each "Finish tonight's session" window (GM): 1 Check the page,
+ * 2 Nethys writes, 3 Post, 4 Send to website. `active` is the current step (1-4); earlier
+ * steps show as done.
+ */
+export function stepBar(active) {
+  const steps = [1, 2, 3, 4].map((n) => {
+    const cls = n < active ? 'is-done' : n === active ? 'is-active' : '';
+    const mark = n < active ? '<i class="fa-solid fa-check"></i>' : n;
+    return `<li class="${cls}"><span class="dnd-amigos-step-num">${mark}</span>${esc(t(`DNDAMIGOS.Finish.Step${n}`))}</li>`;
+  });
+  return `<ol class="dnd-amigos-steps">${steps.join('')}</ol>`;
+}
+
 /** The world's PF2e Party actor (PF2e's own "active party", else the first party), or null. */
 export function getParty() {
   return game.actors?.party ?? game.actors?.find?.((a) => a.type === 'party') ?? null;

@@ -872,3 +872,76 @@ mark.dah-hit {
 .dnd-amigos-journal-section .notes {
   margin: 0 0 6px;
 }
+
+/* 1.17.0: the Journal window explains itself. A status line, a hint under every button, and a
+   greyed "After the session" part for players. */
+.dnd-amigos-journal-status {
+  margin: 0 0 10px;
+  padding: 6px 8px;
+  border-radius: 4px;
+  background: rgba(0, 0, 0, 0.06);
+  font-weight: bold;
+}
+.dnd-amigos-journal-status.is-done {
+  background: rgba(40, 140, 60, 0.15);
+}
+.dnd-amigos-journal-hint {
+  margin: 2px 0 8px;
+  font-size: 0.85em;
+  opacity: 0.8;
+}
+.dnd-amigos-journal-section .dnd-amigos-menu-item {
+  width: 100%;
+}
+.dnd-amigos-journal-section.is-disabled h3,
+.dnd-amigos-journal-section.is-disabled .dnd-amigos-journal-hint {
+  opacity: 0.55;
+}
+
+/* The step bar of "Finish tonight's session" (util.js stepBar). */
+.dnd-amigos-steps {
+  display: flex;
+  gap: 4px;
+  list-style: none;
+  margin: 0 0 8px;
+  padding: 0;
+}
+.dnd-amigos-steps li {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 6px;
+  border-radius: 4px;
+  background: rgba(0, 0, 0, 0.06);
+  font-size: 0.85em;
+  opacity: 0.6;
+}
+.dnd-amigos-steps li.is-active {
+  background: #c9a227;
+  color: #fff;
+  opacity: 1;
+  font-weight: bold;
+}
+.dnd-amigos-steps li.is-done {
+  opacity: 0.85;
+}
+.dnd-amigos-step-num {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 1.4em;
+  height: 1.4em;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.35);
+  font-size: 0.9em;
+}
+.dnd-amigos-step-help {
+  margin: 0 0 8px;
+  font-weight: bold;
+}
+/* The one next thing to do stands out. */
+.dnd-amigos-journal .dnd-amigos-menu-item-gold {
+  background: #f3e2a6;
+  font-weight: bold;
+}

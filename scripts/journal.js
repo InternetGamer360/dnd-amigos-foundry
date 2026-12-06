@@ -1,14 +1,14 @@
 // D&D Amigos Connector — scripts/journal.js
 //
 // The Journal window: every journal feature of the module in one place, from the single
-// "Journal" entry in the D&D Amigos menu (1.16.0; before that they were five separate menu
-// entries). Three sections:
+// "Journal" entry in the D&D Amigos menu (1.16.0), laid out in the order of a session night
+// (1.17.0) so a tired player or GM can tell what to press:
 //
-//   Party Journal   open tonight's page (made if needed), or the whole journal. Everyone.
-//   Session Recap   GM: review and approve the night's Party Journal page, then Nethys writes
-//                   the recap from that page and the chat; Post sends it to the Session Log
-//                   (with the approved page) and saves it in Session Recaps.
-//   NPCs & Places   search, read and add notes (everyone); Pull from site (GM).
+//   During the session  open tonight's page (made if needed), or the whole journal. Everyone.
+//   After the session   GM: Finish tonight's session, one guided flow with a step bar:
+//                       1 check the Party Journal page, 2 Nethys writes the recap from it and
+//                       the chat, 3 Post (Session Log, with the page), 4 End of Session Sync.
+//   Anytime             NPCs & Places: search, read and add notes; Pull from site (GM).
 //
 // Sending things up to the site stays in one place: End of Session Sync (it pushes NPCs &
 // Places along with the stash and characters).
@@ -18,7 +18,7 @@
 
 import { openDialog } from './windows.js';
 import { esc, t, journalFolder } from './util.js';
-import { openPartyJournal, findPartyJournal } from './party-journal.js';
+import { openPartyJournal, findPartyJournal, tonightPage, pageName, pageApproval, pageRecapPosted } from './party-journal.js';
 import { openRecapWindow } from './recap.js';
 import { openLoreDialog, pullLoreFromSite } from './lore.js';
 
@@ -39,15 +39,39 @@ export async function tidyJournalFolder() {
   }
 }
 
+/** Where tonight stands: 'none' (no page yet), 'started', 'checked' (GM approved), 'done' (recap posted). */
+function tonightState(page) {
+  if (!page) return 'none';
+  if (pageRecapPosted(page)) return 'done';
+  if (pageApproval(page)) return 'checked';
+  return 'started';
+}
+
+/**
+ * The Journal window, laid out in the order of a session night so it explains itself:
+ *   ① During the session (everyone): tonight's page.
+ *   ② After the session (GM): Finish tonight's session (check the page, recap, post, sync).
+ *   Anytime: NPCs & Places.
+ * A status line says where tonight stands, and only the next thing to do is gold. Every
+ * button has its plain-words hint right under it, always shown (no tips to dismiss).
+ */
 export function openJournalWindow() {
   const isGM = game.user.isGM;
-  const button = (action, icon, key, gold = false) =>
-    `<button type="button" class="dnd-amigos-menu-item${gold ? ' dnd-amigos-menu-item-gold' : ''}" data-action="${action}"><i class="fa-solid ${icon}"></i>${esc(t(key))}</button>`;
-  const section = (titleKey, introKey, buttons) => `
-    <section class="dnd-amigos-journal-section">
+  const state = tonightState(tonightPage());
+  const today = pageName();
+
+  // The one gold button: the next thing to do tonight.
+  const next = state === 'done' ? null
+    : state === 'none' ? 'tonight'
+      : isGM ? 'finish' : 'tonight';
+
+  const button = (action, icon, key, hintKey) => `
+    <button type="button" class="dnd-amigos-menu-item${next === action ? ' dnd-amigos-menu-item-gold' : ''}" data-action="${action}"><i class="fa-solid ${icon}"></i>${esc(t(key))}</button>
+    ${hintKey ? `<p class="dnd-amigos-journal-hint">${esc(t(hintKey))}</p>` : ''}`;
+  const section = (titleKey, body, { disabled = false } = {}) => `
+    <section class="dnd-amigos-journal-section${disabled ? ' is-disabled' : ''}">
       <h3>${esc(t(titleKey))}</h3>
-      <p class="notes">${esc(t(introKey))}</p>
-      <div class="dnd-amigos-menu-list">${buttons.join('')}</div>
+      ${body}
     </section>`;
 
   const actions = {
@@ -57,26 +81,26 @@ export function openJournalWindow() {
       if (journal) journal.sheet.render(true);
       else ui.notifications.warn(t('DNDAMIGOS.PartyJournal.NoJournal'));
     },
-    'recap': openRecapWindow,
+    'finish': openRecapWindow,
     'lore': openLoreDialog,
     'pull-lore': pullLoreFromSite,
   };
 
   const dialog = openDialog({
     title: t('DNDAMIGOS.Journal.Title'),
-    width: 380,
+    width: 400,
     content: `
       <div class="dnd-amigos-journal">
-        ${section('DNDAMIGOS.Journal.PartyJournal', 'DNDAMIGOS.Journal.PartyJournalIntro', [
-          button('tonight', 'fa-book-open', 'DNDAMIGOS.Journal.Tonight', true),
-          button('open-journal', 'fa-book', 'DNDAMIGOS.Journal.OpenJournal'),
-        ])}
-        ${section('DNDAMIGOS.Journal.Recap', isGM ? 'DNDAMIGOS.Journal.RecapIntroGm' : 'DNDAMIGOS.Journal.RecapIntroPlayer',
-          isGM ? [button('recap', 'fa-feather', 'DNDAMIGOS.Journal.WriteRecap', true)] : [])}
-        ${section('DNDAMIGOS.Journal.Lore', isGM ? 'DNDAMIGOS.Journal.LoreIntroGm' : 'DNDAMIGOS.Journal.LoreIntroPlayer', [
-          button('lore', 'fa-users', 'DNDAMIGOS.Journal.SearchLore'),
-          ...(isGM ? [button('pull-lore', 'fa-download', 'DNDAMIGOS.Journal.PullLore')] : []),
-        ])}
+        <p class="dnd-amigos-journal-status is-${state}">${esc(t(`DNDAMIGOS.Journal.Status.${state}${isGM ? '' : 'Player'}`, { date: today }))}</p>
+        ${section('DNDAMIGOS.Journal.During',
+          button('tonight', 'fa-book-open', 'DNDAMIGOS.Journal.Tonight', 'DNDAMIGOS.Journal.TonightHint')
+          + `<p class="dnd-amigos-journal-hint"><a data-action="open-journal">${esc(t('DNDAMIGOS.Journal.OpenJournal'))}</a></p>`)}
+        ${section('DNDAMIGOS.Journal.After', isGM
+          ? button('finish', 'fa-flag-checkered', 'DNDAMIGOS.Journal.Finish', 'DNDAMIGOS.Journal.FinishHint')
+          : `<p class="dnd-amigos-journal-hint">${esc(t('DNDAMIGOS.Journal.AfterPlayer'))}</p>`, { disabled: !isGM })}
+        ${section('DNDAMIGOS.Journal.Anytime',
+          button('lore', 'fa-users', 'DNDAMIGOS.Journal.SearchLore', 'DNDAMIGOS.Journal.SearchLoreHint')
+          + (isGM ? button('pull-lore', 'fa-download', 'DNDAMIGOS.Journal.PullLore', 'DNDAMIGOS.Journal.PullLoreHint') : ''))}
       </div>`,
     buttons: { close: { label: game.i18n.localize('Close') } },
     render: (html) => {

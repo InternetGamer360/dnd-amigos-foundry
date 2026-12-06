@@ -8,15 +8,17 @@
 //            Vault entry, or created there if it isn't linked yet), and NPCs & Places.
 //   Player:  the Party stash and their own character(s) in The Party.
 //
+// For the GM it is also step 4 of Journal → "Finish tonight's session" (recap.js opens it
+// with { finishing: true } after the recap is posted).
+//
 // Still click-to-run like the rest of the module: nothing happens until Sync is pressed.
 // The pieces are the same ones the separate buttons use (stash.js, lore.js, and the
 // character push in main.js, handed over through configureSessionSync()).
 
 import { openDialog } from './windows.js';
-import { esc, t, getParty, formatCp } from './util.js';
+import { esc, t, getParty, formatCp, stepBar } from './util.js';
 import { syncLootToSite } from './stash.js';
 import { pushLoreCore, countLorePages } from './lore.js';
-import { openRecapWindow } from './recap.js';
 
 let deps = null;
 
@@ -33,7 +35,11 @@ function characterTargets(party) {
 
 let syncWindow = null;
 
-export function openSessionSync() {
+/**
+ * `finishing`: opened as the last step of the GM's "Finish tonight's session" (after the recap
+ * is posted), so it shows the step bar and a plain "last step" line.
+ */
+export function openSessionSync({ finishing = false } = {}) {
   if (!deps.isConfigured()) {
     ui.notifications.warn(t('DNDAMIGOS.ActorSheet.NotConfigured'));
     return;
@@ -78,6 +84,7 @@ export function openSessionSync() {
 
   const content = `
     <div class="dnd-amigos-session-sync">
+      ${finishing ? `${stepBar(4)}<p class="dnd-amigos-step-help">${esc(t('DNDAMIGOS.SessionSync.FinishingHelp'))}</p>` : ''}
       <p class="dnd-amigos-ss-intro">${esc(t(isGM ? 'DNDAMIGOS.SessionSync.IntroGm' : 'DNDAMIGOS.SessionSync.IntroPlayer'))}</p>
       ${part('stash', t('DNDAMIGOS.SessionSync.Stash'), stashDetail, { enabled: !!party })}
       ${part('characters', t(isGM ? 'DNDAMIGOS.SessionSync.CharactersGm' : 'DNDAMIGOS.SessionSync.CharactersPlayer'), charDetail, {
@@ -87,7 +94,7 @@ export function openSessionSync() {
       ${isGM ? part('lore', t('DNDAMIGOS.SessionSync.Lore'), hasIdentity ? t('DNDAMIGOS.SessionSync.LoreDetail', { count: lorePages }) : t('DNDAMIGOS.SessionSync.NeedIdentity'), { enabled: hasIdentity && lorePages > 0 }) : ''}
       <button type="button" data-action="run" class="dnd-amigos-menu-item-gold"><i class="fa-solid fa-cloud-arrow-up"></i> ${esc(t('DNDAMIGOS.SessionSync.Run'))}</button>
       <p class="dnd-amigos-ss-summary" data-role="summary"></p>
-      ${isGM ? `<p class="dnd-amigos-ss-recap"><a data-action="recap"><i class="fa-solid fa-feather"></i> ${esc(t('DNDAMIGOS.SessionSync.WriteRecap'))}</a></p>` : ''}
+      ${isGM && !finishing ? `<p class="dnd-amigos-ss-recap notes">${esc(t('DNDAMIGOS.SessionSync.FinishTip'))}</p>` : ''}
     </div>`;
 
   syncWindow = openDialog({
@@ -98,7 +105,6 @@ export function openSessionSync() {
     render: (html) => {
       const root = html[0];
       const runBtn = root.querySelector('[data-action="run"]');
-      root.querySelector('[data-action="recap"]')?.addEventListener('click', () => openRecapWindow());
       const partEl = (key) => root.querySelector(`[data-part="${key}"]`);
       const ticked = (key) => !!partEl(key)?.querySelector('[data-role="tick"]')?.checked;
       const setStatus = (el, text, kind) => {

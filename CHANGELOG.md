@@ -2,6 +2,12 @@
 
 All notable changes to the D&D Amigos Connector. Newest first.
 
+## 1.17.0 — 2026-12-06
+- **The Journal window explains itself.** It is laid out in the order of a game night: ① During the session (Open tonight's page), ② After the session (GM: Finish tonight's session; players see that the GM does this) and Anytime (NPCs & Places). A line at the top says where tonight stands (no page yet, started, checked, done), the next thing to do is the one gold button, and every button has a short plain-words hint under it, always shown.
+- **Finish tonight's session** (GM) is one guided flow with a step bar: 1 Check the page, 2 Nethys writes, 3 Post, 4 Send to website. Each step says in one line what to do. After Post, End of Session Sync opens as the last step with everything ticked.
+- **New Party Journal pages start with a one-line reminder** of what goes in them and what happens to the page after the session. The reminder is left out of what goes to the website.
+- End of Session Sync's "Write a session recap…" link is replaced by a note pointing the GM to Finish tonight's session.
+
 ## 1.16.0 — 2026-12-06
 - **One Journal window.** The D&D Amigos menu's journal entries (Party Journal, Session Recap, NPCs & Places, Import from D&D Amigos, Push NPCs & Places to Site, Post Session Update) are replaced by one entry, **Journal**, with three parts: Party Journal (open tonight's page or the whole journal), Session Recap (GM) and NPCs & Places (search and notes; Pull from the website for the GM).
 - **The recap is written from the Party Journal.** Session Recap now starts by showing the GM tonight's Party Journal page (another page, or none, can be picked). The GM fixes it if needed and approves it; only then does Nethys write the recap, from that page and the chat. Post adds one entry to the campaign's Session Log on the website: the recap followed by the approved page.
