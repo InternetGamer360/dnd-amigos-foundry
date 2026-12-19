@@ -72,7 +72,7 @@ divider so it's easy to find without being mistaken for one of them.
   in one place: End of Session Sync.
 - **Party Journal** (Journal → "Open tonight's page"). Adds a page named for
   today's date to the world's "Party Journal" and opens it, laid out the same every session
-  (where we are, what happened, people, decisions, clues, loot, next time, quotes) with the
+  (what happened, loot, next time) with the
   date, GM, connected players and current scene filled in. For what is said at the table but
   never typed into the chat. The GM's first click creates the journal if it doesn't exist.
   After the session the GM approves the page in Session Recap; it feeds the recap and goes

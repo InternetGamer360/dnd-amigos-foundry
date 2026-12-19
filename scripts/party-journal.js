@@ -2,7 +2,7 @@
 //
 // "Party Journal": one shared journal for what happens at the table but never gets typed into
 // the chat (the spoken scenes, decisions, who is where, secrets). The D&D Amigos menu entry adds a
-// fresh page named by today's date, already laid out with the same headings every session, with
+// fresh page named by today's date with three short headings (What happened, Loot, Next time), with
 // the date, GM, players present and current scene filled in, and opens it ready to type into.
 //
 // The journal is the world's JournalEntry named "Party Journal". If there isn't one yet, the GM's
@@ -22,30 +22,20 @@ export function pageName(date = new Date()) {
   return date.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }).replace(',', '');
 }
 
-/** The page's HTML. `present` is a list of names, `gm` a name, `location` the scene name (any may be empty). */
+/**
+ * The page's HTML. `present` is a list of names, `gm` a name, `location` the scene name (any may be empty).
+ * Since 1.18.0 the page is short on purpose: a header that fills itself in, then three places to write.
+ */
 export function buildTemplate({ date = '', gm = '', present = [], location = '' } = {}) {
-  const list = (items) => `<ul>${items.map((i) => `<li>${i}</li>`).join('')}</ul>`;
-  const blank = list(['']);
+  const blank = '<ul><li></li></ul>';
   return [
-    '<p><em>✎ Write here during the game: what was said, decided and found. After the session the GM checks this page, and it goes on the website with the recap.</em></p>',
+    `<p><em>${INTRO}</em></p>`,
     `<p><strong>Date:</strong> ${esc(date)} &nbsp;|&nbsp; <strong>GM:</strong> ${esc(gm)}</p>`,
     `<p><strong>Present:</strong> ${esc(present.join(', '))}</p>`,
-    '<p><strong>In-game date / time:</strong> &nbsp;|&nbsp; <strong>Weather:</strong> </p>',
-    '<h2>Where we are</h2>',
     `<p><strong>Location:</strong> ${esc(location)}</p>`,
-    '<p><strong>Environment:</strong> (underwater, dark, hazards)</p>',
-    '<p><strong>Party positions:</strong> </p>',
-    '<p><strong>Active effects:</strong> (elixirs, spells with long durations)</p>',
     '<h2>What happened</h2>', blank,
-    '<h2>People and creatures</h2>',
-    list(['<strong>Name</strong>: who they are, what they want, how they treated us']),
-    '<h2>Decisions and promises</h2>', blank,
-    '<h2>Clues and open questions</h2>', blank,
-    '<h2>Loot, rewards and costs</h2>', blank,
+    '<h2>Loot</h2>', blank,
     '<h2>Next time</h2>', blank,
-    '<h2>Quotes and moments</h2>', blank,
-    '<hr>',
-    '<p><em>Rolls and typed messages are in the chat log, so this log is for the spoken scenes, decisions, positions and secrets that never get typed.</em></p>',
   ].join('\n');
 }
 
@@ -81,8 +71,11 @@ export async function approvePage(page) {
   await page.setFlag(MODULE_ID, 'approved', { by: game.user.name, at: Date.now() });
 }
 
-/* The template's own hints, left out when the page is sent anywhere. */
+const INTRO = '✎ Jot down what is said or decided out loud (rolls are already in the chat). The GM checks this page after the session.';
+
+/* The template's own hints, left out when the page is sent anywhere (older pages' hints kept too). */
 const HINTS = [
+  INTRO,
   '✎ Write here during the game: what was said, decided and found. After the session the GM checks this page, and it goes on the website with the recap.',
   '(underwater, dark, hazards)',
   '(elixirs, spells with long durations)',

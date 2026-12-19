@@ -2,6 +2,9 @@
 
 All notable changes to the D&D Amigos Connector. Newest first.
 
+## 1.18.0 — 2026-12-19
+- **Shorter Party Journal pages.** Players found the session page too much to fill in, so new pages now have a header that fills itself in (date, GM, who is present, location) and just three places to write: What happened, Loot and Next time. The weather, in-game date, environment, positions, active effects, People and creatures, Decisions, Clues and Quotes sections are gone. The one-line reminder at the top is shorter too. Pages made with the older layout still work with the recap as before.
+
 ## 1.17.0 — 2026-12-06
 - **The Journal window explains itself.** It is laid out in the order of a game night: ① During the session (Open tonight's page), ② After the session (GM: Finish tonight's session; players see that the GM does this) and Anytime (NPCs & Places). A line at the top says where tonight stands (no page yet, started, checked, done), the next thing to do is the one gold button, and every button has a short plain-words hint under it, always shown.
 - **Finish tonight's session** (GM) is one guided flow with a step bar: 1 Check the page, 2 Nethys writes, 3 Post, 4 Send to website. Each step says in one line what to do. After Post, End of Session Sync opens as the last step with everything ticked.
